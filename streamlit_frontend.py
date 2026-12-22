@@ -135,8 +135,8 @@ if user_input:
                             expanded=True,
                         )
 
-                if isinstance(message_chunk, AIMessage):
-                    yield message_chunk.content
+                if isinstance(message_chunk, AIMessage) and message_chunk.text:
+                    yield str(message_chunk.text)
 
         ai_message = st.write_stream(ai_only_stream())
 
@@ -162,10 +162,13 @@ if selected_thread:
     st.session_state["thread_id"] = selected_thread
     messages = load_conversation(selected_thread)
 
-    temp_messages = []
-    for msg in messages:
-        role = "user" if isinstance(msg, HumanMessage) else "assistant"
-        temp_messages.append({"role": role, "content": msg.content})
-    st.session_state["message_history"] = temp_messages
+    st.session_state["message_history"] = [
+        {
+            "role": "user" if isinstance(msg, HumanMessage) else "assistant",
+            "content": str(msg.text),
+        }
+        for msg in messages
+        if isinstance(msg, (HumanMessage, AIMessage)) and msg.text
+    ]
     st.session_state["ingested_docs"].setdefault(str(selected_thread), {})
     st.rerun()
